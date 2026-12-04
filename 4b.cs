@@ -3,29 +3,25 @@ var barcode = "";
 while (Console.In.Peek() != -1)
     barcode += Console.ReadLine() ?? "";
 
-List<int> unique = [
-    GetLongestDistance(barcode, 'r'),
-    GetLongestDistance(barcode, 'o'),
-    GetLongestDistance(barcode, 'y'),
-    GetLongestDistance(barcode, 'g'),
-    GetLongestDistance(barcode, 'b'),
-    GetLongestDistance(barcode, 'v')
-];
+Console.WriteLine(SmallestSubstring(barcode).Length);
 
-Console.WriteLine(unique.Max() / 2);
-
-static int GetLongestDistance(string input, char letter)
+// Start at size = 10 to skip the leading question marks
+static string SmallestSubstring(string input, int size = 10)
 {
-    var longest = 0;
-    var prev = input.IndexOf(letter);
-    for (int i = prev + 1; i < input.Length; i++)
+    if (size == input.Length)
+        return input;
+
+    var substring = input[..size];
+    var test = string.Concat(Enumerable.Repeat(substring, input.Length / size + 3));
+    for (var i = 0; i < input.Length; i++)
     {
-        if (input[i] == letter)
-        {
-            longest = Math.Max(longest, i - prev - 1);
-            prev = i;
-        }
+        // Just assume that '?' is equal to everything
+        if (input[i] == '?' || test[i] == '?')
+            continue;
+
+        if (input[i] != test[i])
+            return SmallestSubstring(input, size + 1);        
     }
 
-    return longest;
+    return substring;
 }
