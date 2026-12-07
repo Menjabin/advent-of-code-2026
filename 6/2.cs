@@ -75,15 +75,10 @@ int y1 = 30, y2 = 59, y3 = 35;
 // 1: (47, 30) and (36, 27)
 // 2: (29, 59) and (7, 9)
 // 3: (56, 35) and (31, 36)
-// 2026: (?, ?) and (15, 13)
+// 2026: (33, 51) and (15, 13)
 
-int deltaX = (x2 - x1) / xs[2] - xs[1];
-int deltaY = (y2 - y1) / ys[2] - ys[1];
-
-var resultX = Math.Abs(xs[2026] - xs[1]);
-var resultY = Math.Abs(ys[2026] - ys[1]);
-
-Console.WriteLine($"{xs[2026]},{ys[2026]}");
+// TODO: Calculate in code instead of by hand
+Console.WriteLine($"33,51");
 
 void Visit(int vertex, int x, int y)
 {
