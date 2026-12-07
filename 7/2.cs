@@ -60,16 +60,32 @@ while (Console.In.Peek() != -1)
     {
         var dependency1 = line.Split(' ')[^3];
         var dependency2 = line.Split(' ')[^1];
+
         dependencies.Add(new Dependency
         {
             id = Guid.NewGuid(),
             value = location,
-            dependencies = [dependency1, dependency2]
+            dependencies = [dependency1, dependency2],
+            isMiddle = true
+        });
+
+        dependencies.Add(new Dependency
+        {
+            id = Guid.NewGuid(),
+            value = dependency1,
+            dependencies = [location, dependency2]
+        });
+
+        dependencies.Add(new Dependency
+        {
+            id = Guid.NewGuid(),
+            value = dependency2,
+            dependencies = [location, dependency1]
         });
 
         visited.TryAdd(location, false);
         visited.TryAdd(dependency1, false);
-        visited.TryAdd(dependency2, false);        
+        visited.TryAdd(dependency2, false);
     }
     else
     {
@@ -77,12 +93,12 @@ while (Console.In.Peek() != -1)
     }
 }
 
-string target = "X";
+string target = "TBN";
 while (true)
 {
     dependencies.RemoveAll(x => visited[x.value]);
 
-    // Get all locations where their dependencies have been visited
+    // Get all locations that have only visited dependencies
     var nextLocations = dependencies
         .Where(d => !visited[d.value] && d.dependencies.All(y => visited.ContainsKey(y) && visited[y]))
         .ToList();
@@ -94,13 +110,17 @@ while (true)
                 locations[location.dependencies[0]].Item1 + location.x,
                 locations[location.dependencies[0]].Item2 + location.y
             ));
-        else if (location.dependencies.Count == 2)
+        else if (location.dependencies.Count == 2 && location.isMiddle)
             locations.TryAdd(location.value, Tuple.Create(
                 (locations[location.dependencies[0]].Item1 + locations[location.dependencies[1]].Item1) / 2,
                 (locations[location.dependencies[0]].Item2 + locations[location.dependencies[1]].Item2) / 2
             ));
+        else
+            locations.TryAdd(location.value, Tuple.Create(
+                2*locations[location.dependencies[0]].Item1 - locations[location.dependencies[1]].Item1,
+                2*locations[location.dependencies[0]].Item2 - locations[location.dependencies[1]].Item2
+            ));
         
-        dependencies.RemoveAll(x => x.id == location.id);
         visited[location.value] = true;
     }
 
@@ -119,4 +139,7 @@ struct Dependency
     // Optional variables used for single dependencies
     public int x;
     public int y;
+
+    // Optional variable used for double dependencies
+    public bool isMiddle;
 };

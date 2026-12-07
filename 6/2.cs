@@ -72,13 +72,18 @@ for (var y = 1; y < length; y++)
 int x1 = 47, x2 = 29, x3 = 56;
 int y1 = 30, y2 = 59, y3 = 35;
 
+// 1: (47, 30) and (36, 27)
+// 2: (29, 59) and (7, 9)
+// 3: (56, 35) and (31, 36)
+// 2026: (?, ?) and (15, 13)
+
 int deltaX = (x2 - x1) / xs[2] - xs[1];
 int deltaY = (y2 - y1) / ys[2] - ys[1];
 
 var resultX = Math.Abs(xs[2026] - xs[1]);
 var resultY = Math.Abs(ys[2026] - ys[1]);
 
-Console.WriteLine($"{resultX*deltaX},{resultY*deltaY}");
+Console.WriteLine($"{xs[2026]},{ys[2026]}");
 
 void Visit(int vertex, int x, int y)
 {
