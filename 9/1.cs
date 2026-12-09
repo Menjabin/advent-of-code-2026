@@ -4,6 +4,8 @@
 /// Loop through all positions and find every trace with two incoming connections.
 ///
 
+using System.Numerics;
+
 List<List<char>> traces = [];
 
 while (Console.In.Peek() != -1)
@@ -12,40 +14,135 @@ while (Console.In.Peek() != -1)
     traces.Add([.. line.ToCharArray()]);
 }
 
-// Fill in the corners
-traces[0][0] = 'F';
-traces[0][^-1] = '7';
-traces[^1][0] = 'L';
-traces[^1][^-1] = 'J';
+int count = int.MaxValue;
+while (count > 0)
+{
+    count = 0;
+    for (var y = 0; y < traces.Count; y++)
+    {
+        for (var x = 0; x < traces[y].Count; x++)
+        {
+            if (traces[y][x] != '.')
+                continue;
 
+            // Check if this trace has two incoming connections
+            if (incomingLeft(x, y) && incomingRight(x, y))
+                { traces[y][x] = '-'; count++; }
+            if (incomingAbove(x, y) && incomingBelow(x, y))
+                { traces[y][x] = '|'; count++; }
+            if (incomingLeft(x, y) && incomingAbove(x, y))
+                { traces[y][x] = 'J'; count++; }
+            if (incomingAbove(x, y) && incomingRight(x, y))
+                { traces[y][x] = 'L'; count++; }
+            if (incomingRight(x, y) && incomingBelow(x, y))
+                { traces[y][x] = 'F'; count++; }
+            if (incomingBelow(x, y) && incomingLeft(x, y))
+                { traces[y][x] = '7'; count++; }
+            
+            // Check if this trace is blocked in exactly two directions
+            if (blockedAbove(x, y) && blockedBelow(x, y) && !blockedLeft(x, y) && !blockedRight(x, y))
+                { traces[y][x] = '-'; count++; }
+            if (blockedLeft(x, y) && blockedRight(x, y) && !blockedAbove(x, y) && !blockedBelow(x, y))
+                { traces[y][x] = '|'; count++; }
+            if (blockedRight(x, y) && blockedBelow(x, y) && !blockedLeft(x, y) && !blockedAbove(x, y))
+                { traces[y][x] = 'J'; count++; }
+            if (blockedLeft(x, y) && blockedBelow(x, y) && !blockedAbove(x, y) && !blockedRight(x, y))
+                { traces[y][x] = 'L'; count++; }
+            if (blockedLeft(x, y) && blockedAbove(x, y) && !blockedRight(x, y) && !blockedBelow(x, y))
+                { traces[y][x] = 'F'; count++; }
+            if (blockedAbove(x, y) && blockedRight(x, y) && !blockedBelow(x, y) && !blockedLeft(x, y))
+                { traces[y][x] = '7'; count++; }
+        }
+    }
+}
+
+Dictionary<char, int> costs = new()
+{
+    { '|', 2  },
+    { '-', 3  },
+    { 'F', 5  },
+    { '7', 7  },
+    { 'L', 11 },
+    { 'J', 13 }
+};
+
+BigInteger cost = 0;
 for (var y = 0; y < traces.Count; y++)
 {
     for (var x = 0; x < traces[y].Count; x++)
     {
-        Console.WriteLine($"Position ({x}, {y}): {traces[y][x]}");
+        if (traces[y][x] == '.' || traces[y][x] == '#')
+            continue;
+
+        var multiplier = x*1000 + y + 1;
+        cost += costs[traces[y][x]] * multiplier;
     }
 }
 
+Console.WriteLine(cost);
+
+// Function definitions
+
 bool incomingLeft(int x, int y)
 {
-    if (y < 0 || y >= traces.Count)
+    if (x == 0)
         return false;
 
-    if (x <= 0 || x >= traces[y].Count)
-        return false;
-
-    return ['-', 'F', 'L'].Contains(traces[y][x]);
+    return new char[] { '-', 'F', 'L' }.Contains(traces[y][x-1]);
 }
 
 bool incomingRight(int x, int y)
 {
-    if (y < 0 || y >= traces.Count)
+    if (x == traces[y].Count - 1)
         return false;
 
-    if (x < 0 || x >= traces[y].Count - 1)
-        return false;
-
-    return ['-', '7', 'J'].Contains(traces[y][x]);
+    return new char[] { '-', '7', 'J' }.Contains(traces[y][x+1]);
 }
 
-// Console.WriteLine(seed.AsSpan(start-1, length));
+bool incomingAbove(int x, int y)
+{
+    if (y == 0)
+        return false;
+
+    return new char[] { '|', 'F', '7' }.Contains(traces[y-1][x]);
+}
+
+bool incomingBelow(int x, int y)
+{
+    if (y == traces.Count - 1)
+        return false;
+
+    return new char[] { '|', 'L', 'J' }.Contains(traces[y+1][x]);
+}
+
+bool blockedLeft(int x, int y)
+{
+    if (x == 0)
+        return true;
+
+    return new char[] { '#', '|', '7', 'J' }.Contains(traces[y][x-1]);
+}
+
+bool blockedRight(int x, int y)
+{
+    if (x == traces[y].Count - 1)
+        return true;
+
+    return new char[] { '#', '|', 'F', 'L' }.Contains(traces[y][x+1]);
+}
+
+bool blockedAbove(int x, int y)
+{
+    if (y == 0)
+        return true;
+
+    return new char[] { '#', '-', 'L', 'J' }.Contains(traces[y-1][x]);
+}
+
+bool blockedBelow(int x, int y)
+{
+    if (y == traces.Count - 1)
+        return true;
+
+    return new char[] { '#', '-', 'F', '7' }.Contains(traces[y+1][x]);
+}
