@@ -1,7 +1,8 @@
 ///
-/// Day 9, part 1
+/// Day 9, part 2
 /// 
-/// Loop through all positions and find every trace with two incoming connections.
+/// First run the algorithm from part 1,
+/// then run a DFS to find a path that completes the circuit.
 ///
 
 using System.Numerics;
@@ -56,6 +57,10 @@ while (count > 0)
     }
 }
 
+var (startX, startY) = getFirstDot();
+Console.WriteLine($"{startX}, {startY}");
+
+var result = DFS(startX, startY);
 for (var y = 0; y < traces.Count; y++)
 {
     for (var x = 0; x < traces[y].Count; x++)
@@ -63,32 +68,89 @@ for (var y = 0; y < traces.Count; y++)
     Console.WriteLine();
 }
 
-Dictionary<char, int> costs = new()
-{
-    { '|', 2  },
-    { '-', 3  },
-    { 'F', 5  },
-    { '7', 7  },
-    { 'L', 11 },
-    { 'J', 13 }
-};
+// Function definitions
 
-BigInteger cost = 0;
-for (var y = 0; y < traces.Count; y++)
+bool DFS(int x, int y)
 {
-    for (var x = 0; x < traces[y].Count; x++)
+    var candidates = getCandidates(x, y);
+
+    if (candidates.Count == 0)
+        return false;
+
+    foreach (var candidate in candidates)
     {
-        if (traces[y][x] == '.' || traces[y][x] == '#')
-            continue;
+        var prev = traces[y][x];
+        traces[y][x] = candidate;
 
-        var multiplier = x*1000 + y + 1;
-        cost += costs[traces[y][x]] * multiplier;
+        // If no adjacent trace exists, find a new one
+        if (x-1 >= 0 && traces[y][x-1] != '.' &&
+            x+1 < traces[y].Count && traces[y][x+1] != '.' &&
+            y-1 >= 0 && traces[y-1][x] != '.' &&
+            y+1 < traces.Count && traces[y+1][x] != '.')
+        {
+            var (newX, newY) = getFirstDot();
+            if (DFS(newX, newY))
+                return true;
+        }
+        
+        // Run DFS from all adjacent traces
+        if (x-1 >= 0 && traces[y][x-1] == '.' && DFS(x-1, y))
+            return true;
+        if (x+1 < traces[y].Count && traces[y][x+1] == '.' && DFS(x+1, y))
+            return true;
+        if (y-1 >= 0 && traces[y-1][x] == '.' && DFS(x, y-1))
+            return true;
+        if (y+1 < traces.Count && traces[y+1][x] == '.' && DFS(x, y+1))
+            return true;
+
+        traces[y][x] = prev;
     }
+
+    return true;
 }
 
-Console.WriteLine(cost);
+(int, int) getFirstDot()
+{
+    for (var y = 0; y < traces.Count; y++)
+        for (var x = 0; x < traces[y].Count; x++)
+            if (traces[y][x] == '.')
+                return (x, y);
+    
+    return (-1, -1);
+}
 
-// Function definitions
+List<char> getCandidates(int x, int y)
+{
+    List<char> candidates = [];
+
+    // if (incomingLeft(x, y) && incomingRight(x, y))
+    //     { traces[y][x] = '-'; count++; }
+    // if (incomingAbove(x, y) && incomingBelow(x, y))
+    //     { traces[y][x] = '|'; count++; }
+    // if (incomingLeft(x, y) && incomingAbove(x, y))
+    //     { traces[y][x] = 'J'; count++; }
+    // if (incomingAbove(x, y) && incomingRight(x, y))
+    //     { traces[y][x] = 'L'; count++; }
+    // if (incomingRight(x, y) && incomingBelow(x, y))
+    //     { traces[y][x] = 'F'; count++; }
+    // if (incomingBelow(x, y) && incomingLeft(x, y))
+    //     { traces[y][x] = '7'; count++; }
+
+    if (!blockedLeft(x, y) && !blockedRight(x, y))
+        candidates.Add('-');
+    if (!blockedAbove(x, y) && !blockedBelow(x, y))
+        candidates.Add('|');
+    if (!blockedLeft(x, y) && !blockedAbove(x, y))
+        candidates.Add('J');
+    if (!blockedAbove(x, y) && !blockedRight(x, y))
+        candidates.Add('L');
+    if (!blockedRight(x, y) && !blockedBelow(x, y))
+        candidates.Add('F');
+    if (!blockedBelow(x, y) && !blockedLeft(x, y))
+        candidates.Add('7');
+    
+    return candidates;
+}
 
 bool incomingLeft(int x, int y)
 {
