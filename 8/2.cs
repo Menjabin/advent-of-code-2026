@@ -1,30 +1,27 @@
 ///
 /// Day 8, part 2
 /// 
-/// Construct the long string according to the problem definition,
-/// and extract the password.
+/// Use math to trace a given position back to a position in the original seed string.
 ///
 
-using System.Numerics;
-
 string seed = Console.ReadLine()?.Split(' ')[^1] ?? "";
-var start = decimal.Parse(Console.ReadLine()?.Split(' ')[^1] ?? "0");
-var length = decimal.Parse(Console.ReadLine()?.Split(' ')[^1] ?? "0");
+var start = double.Parse(Console.ReadLine()?.Split(' ')[^1] ?? "0") + 100000000000000;
+var length = double.Parse(Console.ReadLine()?.Split(' ')[^1] ?? "0");
 
 string password = "";
 for (var position = start; position < start + length; position++)
-    password += GetOriginal(position + 100000000000000);
+    password += GetOriginal(position);
 
 Console.WriteLine(password);
 
-char GetOriginal(decimal position)
+char GetOriginal(double position)
 {
     if (position <= seed.Length)
         return seed[(int)position-1]; // This problem uses 1-based indexing throughout
     
-    decimal round = ComputeRound(position);
-    decimal size = seed.Length + round*(round+1)/2;
-    decimal offset = size - position;
+    double round = ComputeRound(position);
+    double size = seed.Length + round*(round+1)/2;
+    double offset = size - position;
 
     return GetOriginal(round + offset);
 }
@@ -39,8 +36,5 @@ char GetOriginal(decimal position)
 /// 
 /// seed.Length + r(r+1)/2 = position
 /// 
-decimal ComputeRound(decimal position)
-    => Math.Ceiling((-1 + Sqrt(new BigInteger(1 - 8 * seed.Length + 8 * position))) / 2m);
-
-decimal Sqrt(BigInteger value)
-    => Math.Exp(BigInteger.Log(value) / 2);
+double ComputeRound(double position)
+    => Math.Ceiling((-1 + Math.Sqrt(1 - 8 * seed.Length + 8 * position)) / 2);
