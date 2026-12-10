@@ -8,20 +8,39 @@
 using System.Numerics;
 
 string seed = Console.ReadLine()?.Split(' ')[^1] ?? "";
-int start = int.Parse(Console.ReadLine()?.Split(' ')[^1] ?? "0");
-int length = int.Parse(Console.ReadLine()?.Split(' ')[^1] ?? "0");
+var start = decimal.Parse(Console.ReadLine()?.Split(' ')[^1] ?? "0");
+var length = decimal.Parse(Console.ReadLine()?.Split(' ')[^1] ?? "0");
 
-// 2147483647
-// 100000000000000
+string password = "";
+for (var position = start; position < start + length; position++)
+    password += GetOriginal(position + 100000000000000);
 
-int round = 0;
-BigInteger position = 0;
-while (position < new BigInteger(100000000000000 + start))
+Console.WriteLine(password);
+
+char GetOriginal(decimal position)
 {
-    var substring = seed[..(round + 1)];
-    seed = substring + new string([.. substring.ToCharArray().Reverse()]);
-    round++;
-    position += round;
+    if (position <= seed.Length)
+        return seed[(int)position-1]; // This problem uses 1-based indexing throughout
+    
+    decimal round = ComputeRound(position);
+    decimal size = seed.Length + round*(round+1)/2;
+    decimal offset = size - position;
+
+    return GetOriginal(round + offset);
 }
 
-Console.WriteLine(seed[length..]);
+///
+/// Use the quadratic formula to solve for the number of rounds.
+/// After r rounds, the size of the password string is:
+/// 
+/// seed.Length + r(r+1)/2
+/// 
+/// Solving the following equation for r gives us the round that produced the given position:
+/// 
+/// seed.Length + r(r+1)/2 = position
+/// 
+decimal ComputeRound(decimal position)
+    => Math.Ceiling((-1 + Sqrt(new BigInteger(1 - 8 * seed.Length + 8 * position))) / 2m);
+
+decimal Sqrt(BigInteger value)
+    => Math.Exp(BigInteger.Log(value) / 2);
