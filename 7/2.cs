@@ -8,138 +8,162 @@
 /// We also need to add multiple instructions for the "between" ones.
 ///
 
-Dictionary<string, bool> visited = [];
-List<Dependency> dependencies = [];
-Dictionary<string, Tuple<int, int>> locations = [];
-
+List<string> input = [];
 while (Console.In.Peek() != -1)
 {
     var line = Console.ReadLine() ?? "";
-    var location = line.Split(' ')[0];
-
-    if (line.Contains("at"))
-    {
-        var coords = line.Split(' ')[^1];
-        var x = int.Parse(coords.Split(',')[0]);
-        var y = int.Parse(coords.Split(',')[1]);
-
-        locations.TryAdd(location, Tuple.Create(x, y));
-        if (!visited.TryAdd(location, true))
-            visited[location] = true;
-    }
-    else if (line.Contains("from"))
-    {
-        var coords = line.Split(' ')[^3];
-        var x = int.Parse(coords.Split(',')[0]);
-        var y = int.Parse(coords.Split(',')[1]);
-
-        var dependency = line.Split(' ')[^1];
-        dependencies.Add(new Dependency
-        {
-            id = Guid.NewGuid(),
-            value = location,
-            dependencies = [dependency],
-            x = x,
-            y = y
-        });
-
-        // Add the reverse dependency as well
-        dependencies.Add(new Dependency
-        {
-            id = Guid.NewGuid(),
-            value = dependency,
-            dependencies = [location],
-            x = -x,
-            y = -y
-        });
-
-        visited.TryAdd(location, false);
-        visited.TryAdd(dependency, false);
-    }
-    else if (line.Contains("between"))
-    {
-        var dependency1 = line.Split(' ')[^3];
-        var dependency2 = line.Split(' ')[^1];
-
-        dependencies.Add(new Dependency
-        {
-            id = Guid.NewGuid(),
-            value = location,
-            dependencies = [dependency1, dependency2],
-            isMiddle = true
-        });
-
-        dependencies.Add(new Dependency
-        {
-            id = Guid.NewGuid(),
-            value = dependency1,
-            dependencies = [location, dependency2]
-        });
-
-        dependencies.Add(new Dependency
-        {
-            id = Guid.NewGuid(),
-            value = dependency2,
-            dependencies = [location, dependency1]
-        });
-
-        visited.TryAdd(location, false);
-        visited.TryAdd(dependency1, false);
-        visited.TryAdd(dependency2, false);
-    }
-    else
-    {
-        Console.WriteLine($"Found an illegal instruction: {line}");
-    }
+    input.Add(line);
 }
 
-string target = "TBN";
-while (true)
+Dictionary<string, int> positions = [];
+int position = 0;
+foreach (var variable in GetVariables(input))
+    positions.Add(variable, position++);
+
+List<List<double>> equations = GetEquations(input, positions);
+
+GaussianElimination(equations);
+// Debug(equations);
+
+var col = positions["X"];
+var row = GetFirstNonZeroRow(equations, col);
+var result = equations[row][^1];
+Console.WriteLine(result);
+
+// 16335,17193
+// TODO: Write this so that the two systems of equations are solved at the same time,
+// instead of hardcoding whether we want the x or y.
+
+void GaussianElimination(List<List<double>> matrix)
 {
-    dependencies.RemoveAll(x => visited[x.value]);
-
-    // Get all locations that have only visited dependencies
-    var nextLocations = dependencies
-        .Where(d => !visited[d.value] && d.dependencies.All(y => visited.ContainsKey(y) && visited[y]))
-        .ToList();
-
-    foreach (var location in nextLocations)
+    // Find a row that has a non-zero value in the first column
+    for (int col = 0; col < matrix[0].Count - 1; col++)
     {
-        if (location.dependencies.Count == 1)
-            locations.TryAdd(location.value, Tuple.Create(
-                locations[location.dependencies[0]].Item1 + location.x,
-                locations[location.dependencies[0]].Item2 + location.y
-            ));
-        else if (location.dependencies.Count == 2 && location.isMiddle)
-            locations.TryAdd(location.value, Tuple.Create(
-                (locations[location.dependencies[0]].Item1 + locations[location.dependencies[1]].Item1) / 2,
-                (locations[location.dependencies[0]].Item2 + locations[location.dependencies[1]].Item2) / 2
-            ));
-        else
-            locations.TryAdd(location.value, Tuple.Create(
-                2*locations[location.dependencies[0]].Item1 - locations[location.dependencies[1]].Item1,
-                2*locations[location.dependencies[0]].Item2 - locations[location.dependencies[1]].Item2
-            ));
+        int sourceRow = GetFirstNonZeroRow(matrix, col);
+        if (sourceRow == -1)
+            continue;
         
-        visited[location.value] = true;
-    }
+        double coefficient = matrix[sourceRow][col];
+        DivideRow(matrix, sourceRow, coefficient);
 
-    if (nextLocations.Count == 0)
-        break;
+        for (int row = 0; row < matrix.Count; row++)
+        {
+            if (row == sourceRow)
+                continue;
+            
+            coefficient = -matrix[row][col];
+            AddRowToRow(matrix, sourceRow, row, coefficient);
+        }
+    }
 }
 
-Console.WriteLine($"{locations[target].Item1},{locations[target].Item2}");
-
-struct Dependency
+int GetFirstNonZeroRow(List<List<double>> matrix, int col)
 {
-    public Guid id;
-    public string value;
-    public List<string> dependencies;
-    
-    // Optional variables used for single dependencies
-    public int x;
-    public int y;
+    for (int row = 0; row < matrix.Count; row++)
+        if (matrix[row][col] != 0 && HasOnlyLeadingZeroes(matrix, row, col))
+            return row;
 
-    // Optional variable used for double dependencies
-    public bool isMiddle;
-};
+    return -1;
+}
+
+bool HasOnlyLeadingZeroes(List<List<double>> matrix, int row, int col)
+{
+    for (int c = col - 1; c >= 0; c--)
+        if (matrix[row][c] != 0)
+            return false;
+    
+    return true;
+}
+
+void DivideRow(List<List<double>> matrix, int row, double divisor)
+{
+    for (int col = 0; col < matrix[row].Count; col++)
+        matrix[row][col] /= divisor;
+}
+
+void AddRowToRow(List<List<double>> matrix, int sourceRow, int targetRow, double coefficient)
+{
+    for (int col = 0; col < matrix[targetRow].Count; col++)
+        matrix[targetRow][col] += matrix[sourceRow][col] * coefficient;
+}
+
+void Debug(List<List<double>> matrix)
+{
+    for (int y = 0; y < matrix.Count; y++)
+    {
+        for (int x = 0; x < matrix[y].Count; x++)
+        {
+            Console.Write(matrix[y][x] + " ");
+        }
+        Console.WriteLine();
+    }
+}
+
+List<string> GetVariables(List<string> input)
+{
+    List<string> variables = [];
+
+    string v;
+    foreach (var line in input)
+    {
+        v = line.Split(' ')[0];
+        variables.Add(v);
+
+        if (line.Contains("from"))
+        {
+            v = line.Split(' ')[^1];
+            variables.Add(v);
+        }
+        if (line.Contains("between"))
+        {
+            v = line.Split(' ')[^1];
+            variables.Add(v);
+            v = line.Split(' ')[^3];
+            variables.Add(v);
+        }
+    }
+
+    return [.. variables.Distinct()];
+}
+
+List<List<double>> GetEquations(List<string> input, Dictionary<string, int> positions)
+{
+    List<List<double>> equations = [];
+
+    foreach (var line in input)
+    {
+        List<double> equation = [.. Enumerable.Repeat(0d, positions.Keys.Count + 1)];
+
+        var location = line.Split(' ')[0];
+        equation[positions[location]] = 1;
+
+        if (line.Contains("at"))
+        {
+            var coords = line.Split(' ')[^1];
+            var x = coords.Split(',')[1];
+            equation[^1] = double.Parse(x);
+        }
+
+        if (line.Contains("from"))
+        {
+            var coords = line.Split(' ')[2];
+            var x = coords.Split(',')[1];
+            equation[^1] = double.Parse(x);
+
+            var target = line.Split(' ')[^1];
+            equation[positions[target]] = -1;
+        }
+
+        if (line.Contains("between"))
+        {
+            var target1 = line.Split(' ')[^1];
+            var target2 = line.Split(' ')[^3];
+            equation[positions[target1]] = -0.5;
+            equation[positions[target2]] = -0.5;
+        }  
+
+        equations.Add(equation);
+    }
+
+    return equations;
+}
