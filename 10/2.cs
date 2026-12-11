@@ -1,7 +1,7 @@
 ///
-/// Day 10, part 1
+/// Day 10, part 2
 /// 
-/// Run a BFS to find the path to the shelter.
+/// Run a BFS where all robots move together.
 ///
 
 List<List<List<char>>> grids = [];
@@ -24,65 +24,102 @@ decimal result = 1;
 for (var grid = 0; grid < n + 1; grid++)
 {
     List<Point> robots = [];
+    List<Point> shelters = [];
     for (int y = 0; y < grids[grid].Count; y++)
+    {
         for (int x = 0; x < grids[grid][y].Count; x++)
+        {
             if (grids[grid][y][x] == '@')
+            {
                 robots.Add(new Point(x, y));
+                grids[grid][y][x] = '.';
+            }
 
-    decimal distance = 0;
-    foreach (var robot in robots)
-        distance += FindShelter(grid, robot);
-    result *= distance;
+            if (grids[grid][y][x] == 'S')
+            {
+                shelters.Add(new Point(x, y));
+                grids[grid][y][x] = '.';
+            }
+        }
+    }
+
+    result *= FindShelter(grid, robots, shelters);
 }
 
 Console.WriteLine(result);
 
-int FindShelter(int grid, Point start)
+int FindShelter(int grid, List<Point> robots, List<Point> shelters)
 {
-    int length = 1;
-    List<Point> next = getAdjacent(grid, start);
-    while (next.Count > 0)
+    int length = 0;
+    while (true)
     {
-        List<Point> discovered = [];
-        foreach (var point in next)
+        Console.WriteLine(length);
+        // if (length == 20)
+        //     Debug(grid, robots, shelters);
+
+        // TODO: Deduplicate robots
+        if (shelters.All(s => robots.Any(r => r.X == s.X && r.Y == s.Y)))
+            return length;
+
+        List<Point> next = [];
+        // Try to move all robots in all possible directions
+        foreach (var direction in getDirections(grid, robots))
         {
-            if (grids[grid][point.Y][point.X] == 'S')
-                return length;
-            
-            grids[grid][point.Y][point.X] = '@';
-            discovered.AddRange(getAdjacent(grid, point));
+            foreach (var robot in robots)
+            {
+                Point target = new(robot.X + direction.X, robot.Y + direction.Y);
+                if (isPath(grid, target.X, target.Y))
+                    next.Add(target);
+            }
         }
 
-        next = discovered;
+        robots = next;
         length++;
     }
-
-    return -1;
 }
 
-List<Point> getAdjacent(int grid, Point point)
+List<Point> getDirections(int grid, List<Point> points)
 {
-    List<Point> adjacent = [];
-    if (isPath(grid, point.X - 1, point.Y))
-        adjacent.Add(new(point.X - 1, point.Y));
-    if (isPath(grid, point.X + 1, point.Y))
-        adjacent.Add(new(point.X + 1, point.Y));
-    if (isPath(grid, point.X, point.Y - 1))
-        adjacent.Add(new(point.X, point.Y - 1));
-    if (isPath(grid, point.X, point.Y + 1))
-        adjacent.Add(new(point.X, point.Y + 1));
-    return adjacent;
+    List<Point> directions = [];
+
+    if (points.Any(p => isPath(grid, p.X - 1, p.Y)))
+        directions.Add(new(-1, 0));
+    if (points.Any(p => isPath(grid, p.X + 1, p.Y)))
+        directions.Add(new(1, 0));
+    if (points.Any(p => isPath(grid, p.X, p.Y - 1)))
+        directions.Add(new(0, -1));
+    if (points.Any(p => isPath(grid, p.X, p.Y + 1)))
+        directions.Add(new(0, 1));
+
+    return directions;
 }
 
 bool isPath(int grid, int x, int y)
 {
-    if (y <= 0 || y >= grids[grid].Count - 1)
+    if (y < 0 || y >= grids[grid].Count - 1)
         return false;
 
-    if (x <= 0 || x >= grids[grid][y].Count - 1)
+    if (x < 0 || x >= grids[grid][y].Count - 1)
         return false;
     
-    return grids[grid][y][x] == '.' || grids[grid][y][x] == 'S';
+    return grids[grid][y][x] != '#';
+}
+
+void Debug(int grid, List<Point> robots, List<Point> shelters)
+{
+    for (int y = 0; y < grids[grid].Count; y++)
+    {
+        for (int x = 0; x < grids[grid][y].Count; x++)
+        {
+            if (robots.Any(r => r.X == x && r.Y == y))
+                Console.Write('@');
+            else if (shelters.Any(s => s.X == x && s.Y == y))
+                Console.Write('S');
+            else
+                Console.Write(grids[grid][y][x]);
+        }
+        Console.WriteLine();
+    }
 }
 
 struct Point(int x, int y)
